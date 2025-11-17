@@ -5,6 +5,7 @@
 #include <cmath>
 
 using namespace std;
+
 class Vehicle {
 protected:
     string brand;
@@ -34,7 +35,7 @@ public:
 
     double calculateDepreciation(int currentYear) const {
         int age = currentYear - year;
-        return price * (1 - age * 0.1); //10% амортизации в год
+        return price * (1 - age * 0.1);
     }
     string getBrand() const { return brand; }
     string getModel() const { return model; }
@@ -47,6 +48,7 @@ public:
     void setPrice(double p) { price = p; }
     void setMaxSpeed(double ms) { maxSpeed = ms; }
 };
+
 class Car : public Vehicle {
 private:
     int numberOfDoors;
@@ -99,6 +101,7 @@ public:
     double getEngineCapacity() const { return engineCapacity; }
     bool getHasAirConditioning() const { return hasAirConditioning; }
 };
+
 class Bicycle : public Vehicle {
 private:
     int numberOfGears;
@@ -225,6 +228,133 @@ public:
     bool getHasTrailer() const { return hasTrailer; }
     string getCargoType() const { return cargoType; }
 };
+
+class Airplane : public Vehicle {
+private:
+    double maxAltitude;
+    int passengerCapacity;
+    string aircraftType;
+    bool isFlying;
+    bool engineRunning;
+
+public:
+    Airplane(string b, string m, int y, double p, double ms,
+        double altitude, int passengers, string type)
+        : Vehicle(b, m, y, p, ms), maxAltitude(altitude),
+        passengerCapacity(passengers), aircraftType(type),
+        isFlying(false), engineRunning(false) {
+    }
+
+    void startEngine() override {
+        if (!engineRunning) {
+            cout << "Запуск реактивных двигателей самолета " << brand << " " << model << endl;
+            cout << "Двигатели набирают обороты с характерным гулом" << endl;
+            engineRunning = true;
+        }
+        else {
+            cout << "Двигатели самолета " << brand << " " << model << " уже работают" << endl;
+        }
+    }
+
+    void stopEngine() override {
+        if (engineRunning) {
+            cout << "Остановка двигателей самолета " << brand << " " << model << endl;
+            cout << "Двигатели постепенно затихают" << endl;
+            engineRunning = false;
+
+            if (isFlying) {
+                cout << "ВНИМАНИЕ! Двигатель остановлен во время полета!" << endl;
+                emergencyLanding();
+            }
+        }
+        else {
+            cout << "Двигатели самолета " << brand << " " << model << " уже остановлены" << endl;
+        }
+    }
+
+    void takeOff() {
+        if (!engineRunning) {
+            cout << "Невозможно взлететь! Двигатели не запущены" << endl;
+            return;
+        }
+
+        if (!isFlying) {
+            cout << "Самолет " << brand << " " << model << " взлетает" << endl;
+            isFlying = true;
+        }
+        else {
+            cout << "Самолет уже в полете!" << endl;
+        }
+    }
+
+    void land() {
+        if (isFlying) {
+            cout << "Самолет " << brand << " " << model << " совершает посадку" << endl;
+            cout << "Выпускает шасси, снижает скорость..." << endl;
+            isFlying = false;
+        }
+        else {
+            cout << "Самолет уже на земле!" << endl;
+        }
+    }
+
+    void emergencyLanding() {
+        cout << "АВАРИЙНАЯ ПОСАДКА! Самолет " << brand << " " << model << endl;
+        cout << "Поиск подходящей площадки для посадки..." << endl;
+        isFlying = false;
+        cout << "Аварийная посадка завершена" << endl;
+    }
+
+    void setAltitude(double altitude) {
+        if (!isFlying) {
+            cout << "Невозможно изменить высоту! Самолет на земле" << endl;
+            return;
+        }
+
+        if (!engineRunning) {
+            cout << "ВНИМАНИЕ! Двигатели не работают, самолет теряет высоту!" << endl;
+            return;
+        }
+
+        if (altitude <= maxAltitude) {
+            cout << "Самолет набирает высоту " << altitude << " метров" << endl;
+        }
+    }
+
+    void checkFlightReadiness() const {
+        cout << "=== ПРОВЕРКА ГОТОВНОСТИ К ПОЛЕТУ ===" << endl;
+        cout << "Двигатели: " << (engineRunning ? "работают" : "не работают") << endl;
+        cout << "Состояние: " << (isFlying ? "в полете" : "на земле") << endl;
+
+        if (engineRunning && !isFlying) {
+            cout << "Готов к взлету!" << endl;
+        }
+        else if (!engineRunning && isFlying) {
+            cout << "Мы все умрем" << endl;
+        }
+    }
+
+    string getVehicleType() const override {
+        return "Самолет";
+    }
+
+    void displayInfo() const override {
+        Vehicle::displayInfo();
+        cout << "Максимальная высота: " << maxAltitude << " метров" << endl;
+        cout << "Вместимость пассажиров: " << passengerCapacity << " человек" << endl;
+        cout << "Тип самолета: " << aircraftType << endl;
+        cout << "Двигатель: " << (engineRunning ? "работает" : "остановлен") << endl;
+        cout << "Состояние: " << (isFlying ? "в полете" : "на земле") << endl;
+        cout << "------------------------" << endl;
+    }
+
+    double getMaxAltitude() const { return maxAltitude; }
+    int getPassengerCapacity() const { return passengerCapacity; }
+    string getAircraftType() const { return aircraftType; }
+    bool getIsFlying() const { return isFlying; }
+    bool isEngineRunning() const { return engineRunning; }
+};
+
 class Garage {
 private:
     vector<unique_ptr<Vehicle>> vehicles;
@@ -308,12 +438,48 @@ public:
                 cout << "Грузовик " << lorry->getBrand() << ":" << endl;
                 lorry->loadCargo(5, "песок");
             }
+            else if (auto airplane = dynamic_cast<Airplane*>(vehicle.get())) {
+                cout << "Самолет " << airplane->getBrand() << ":" << endl;
+
+                cout << "1. Проверка готовности:" << endl;
+                airplane->checkFlightReadiness();
+
+                cout << "2. Попытка взлететь без запуска двигателя:" << endl;
+                airplane->takeOff();
+
+                cout << "3. Запуск двигателя:" << endl;
+                airplane->startEngine();
+
+                cout << "4. Взлет:" << endl;
+                airplane->takeOff();
+
+                cout << "5. Набор высоты:" << endl;
+                airplane->setAltitude(10000);
+
+                cout << "6. Остановка двигателя в полете:" << endl;
+                airplane->stopEngine();
+
+                cout << "7. Проверка состояния после аварийной посадки:" << endl;
+                airplane->checkFlightReadiness();
+            }
             cout << endl;
         }
     }
+
+    void demonstrateDepreciation() const {
+        cout << "=== РАСЧЕТ АМОРТИЗАЦИИ ===" << endl;
+        for (size_t i = 0; i < vehicles.size(); i++) {
+            double depreciation = vehicles[i]->calculateDepreciation(2024);
+            cout << vehicles[i]->getBrand() << " " << vehicles[i]->getModel()
+                << ": остаточная стоимость $" << depreciation << endl;
+        }
+        cout << endl;
+    }
 };
+
 int main() {
     Garage garage;
+
     garage.addVehicle(make_unique<Car>("Toyota", "Camry", 2022, 25000, 220,
         4, "Бензин", 2.5, true));
 
@@ -332,22 +498,29 @@ int main() {
     garage.addVehicle(make_unique<Lorry>("MAN", "TGX", 2020, 95000, 130,
         15.0, 2, false, "Строительные материалы"));
 
+    garage.addVehicle(make_unique<Airplane>("Boeing", "737", 2019, 85000000, 946,
+        12500, 215, "Пассажирский"));
+
+    garage.addVehicle(make_unique<Airplane>("Airbus", "A320", 2020, 92000000, 903,
+        11800, 180, "Пассажирский"));
+
     cout << "\n";
 
     garage.displayAllVehicles();
     garage.startAllEngines();
     garage.stopAllEngines();
     garage.demonstrateSpecificMethods();
+    garage.demonstrateDepreciation();
+
     cout << "Общая стоимость всех транспортных средств: $"
         << garage.calculateTotalValue() << endl;
-    cout << "\n=== ПОИСК ТРАНСПОРТНЫХ СРЕДСТВ TOYOTA ===" << endl;
-    auto toyotaVehicles = garage.findVehiclesByBrand("Toyota");
-    for (auto vehicle : toyotaVehicles) {
+
+    cout << "\n=== ПОИСК ТРАНСПОРТНЫХ СРЕДСТВ BOEING ===" << endl;
+    auto boeingVehicles = garage.findVehiclesByBrand("Boeing");
+    for (auto vehicle : boeingVehicles) {
         vehicle->displayInfo();
     }
-    cout << "\n=== РАСЧЕТ АМОРТИЗАЦИИ (2024 год) ===" << endl;
-    for (size_t i = 0; i < garage.getVehicleCount(); i++) {
-    }
+
     cout << "\n=== УДАЛЕНИЕ ТРАНСПОРТНОГО СРЕДСТВА ===" << endl;
     garage.removeVehicle(0);
 
